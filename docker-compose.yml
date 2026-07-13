@@ -1,0 +1,55 @@
+version: '3.8'
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: runtime/Dockerfile
+    ports:
+      - '3000:3000'
+    env_file:
+      - .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - lxdpanel
+
+  postgres:
+    image: postgres:16-alpine
+    ports:
+      - '5432:5432'
+    environment:
+      POSTGRES_USER: lxdpanel
+      POSTGRES_PASSWORD: lxdpanel
+      POSTGRES_DB: lxdpanel
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U lxdpanel']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - lxdpanel
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - '6379:6379'
+    volumes:
+      - redis_data:/data
+    networks:
+      - lxdpanel
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  lxdpanel:
+    driver: bridge
