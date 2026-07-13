@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <rect width="120" height="120" rx="20" fill="#1a1a2e"/>
+  <!-- Container box icon -->
+  <rect x="20" y="30" width="80" height="60" rx="4" stroke="#00d4aa" stroke-width="3" fill="none"/>
+  <!-- Inner monitor screen -->
+  <rect x="30" y="40" width="60" height="30" rx="2" fill="#00d4aa" opacity="0.2"/>
+  <!-- Menu dots on top bar -->
+  <circle cx="34" cy="36" r="2" fill="#00d4aa"/>
+  <circle cx="41" cy="36" r="2" fill="#00d4aa"/>
+  <circle cx="48" cy="36" r="2" fill="#00d4aa"/>
+  <!-- Green running indicator -->
+  <circle cx="85" cy="36" r="3" fill="#00d4aa"/>
+  <!-- Terminal cursor blink lines on screen -->
+  <path d="M35 48 L55 48" stroke="#00d4aa" stroke-width="2"/>
+  <path d="M35 54 L45 54" stroke="#00d4aa" stroke-width="2" opacity="0.6"/>
+  <path d="M35 60 L50 60" stroke="#00d4aa" stroke-width="2" opacity="0.3"/>
+  <!-- Connection arrows (VNC/SSH) -->
+  <path d="M30 90 L20 102 L40 102" stroke="#00d4aa" stroke-width="2" fill="none"/>
+  <circle cx="40" cy="102" r="3" fill="#00d4aa"/>
+  <!-- VPS indicator badge -->
+  <rect x="36" y="76" width="48" height="10" rx="3" fill="#00d4aa" opacity="0.15"/>
+  <text x="60" y="84" text-anchor="middle" font-size="7" font-weight="bold" fill="#00d4aa" font-family="monospace">LXDPANEL</text>
+</svg>
