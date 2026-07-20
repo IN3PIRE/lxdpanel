@@ -1,0 +1,77 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Provider {
+  LOCAL
+  GOOGLE
+  GITHUB
+  DISCORD
+}
+
+enum ContainerStatus {
+  CREATING
+  RUNNING
+  STOPPING
+  STOPPED
+  RESTARTING
+  DESTROYING
+  ERROR
+}
+
+model User {
+  id         String      @id @default(uuid()) @db.Uuid
+  email      String      @unique
+  username   String
+  password   String?
+  avatar     String?
+  provider   Provider    @default(LOCAL)
+  providerId String?
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+
+  containers Container[]
+  sessions   Session[]
+
+  @@index([provider, providerId])
+  @@index([email])
+}
+
+model Container {
+  id                String          @id @default(uuid()) @db.Uuid
+  name              String
+  image             String
+  status            ContainerStatus @default(CREATING)
+  port              Int?
+  vncPort           Int?
+  cpu               Int             @default(1)
+  memory            Int             @default(512)
+  disk              Int             @default(10)
+  dockerContainerId String?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String @db.Uuid
+
+  @@index([userId])
+  @@index([userId, status])
+}
+
+model Session {
+  id        String   @id @default(uuid()) @db.Uuid
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String @db.Uuid
+
+  @@index([token])
+  @@index([userId])
+}

@@ -1,0 +1,206 @@
+# ═══════════════════════════════════════════════════════════════
+#  LxDPanel — XFCE Container Template
+#  Ubuntu 22.04 with XFCE desktop, VNC, SSH, and noVNC
+# ═══════════════════════════════════════════════════════════════
+
+name: xfce-{{ container_name }}
+description: Ubuntu 22.04 XFCE desktop container for LxDPanel
+
+# ─── Base Image ─────────────────────────────────────────────
+image: ubuntu:22.04
+
+# ─── Resource Defaults ─────────────────────────────────────
+limits:
+  cpu: "2"
+  memory: 2048MiB
+  disk: 20GiB
+
+# ─── Networking ─────────────────────────────────────────────
+network:
+  type: bridge
+  ports:
+    - protocol: tcp
+      target: 22
+      description: SSH access
+    - protocol: tcp
+      target: 5900
+      description: VNC access
+    - protocol: tcp
+      target: 6080
+      description: noVNC web access
+
+# ─── Environment Variables ──────────────────────────────────
+environment:
+  LXD_USERNAME: lxdpanel
+  LXD_PASSWORD: "{{ vnc_password }}"
+  VNC_PORT: "5900"
+  NOVNC_PORT: "6080"
+  DISPLAY_NUM: "1"
+  DEBIAN_FRONTEND: noninteractive
+  TZ: UTC
+
+# ─── Packages to Install ────────────────────────────────────
+packages:
+  # Desktop environment
+  - xfce4
+  - xfce4-goodies
+  - lightdm
+  - xorg
+  - xserver-xorg-core
+
+  # VNC / Remote access
+  - x11vnc
+  - xvfb
+  - novnc
+
+  # SSH server
+  - openssh-server
+
+  # Terminal and utilities
+  - tmux
+  - xterm
+  - wget
+  - curl
+  - ca-certificates
+
+  # Browsers
+  - firefox
+  - chromium-browser
+
+  # File manager
+  - thunar
+  - ristretto
+
+  # System tools
+  - sudo
+  - supervisor
+  - tzdata
+  - nano
+  - git
+  - htop
+  - net-tools
+  - iputils-ping
+
+# ─── Files to Inject ────────────────────────────────────────
+files:
+  - path: /usr/local/bin/init-container.sh
+    source: runtime/scripts/init-container.sh
+    mode: "0755"
+    owner: root
+    group: root
+
+  - path: /etc/supervisor/conf.d/lxdpanel.conf
+    content: |
+      [program:sshd]
+      command=/usr/sbin/sshd -D
+      autostart=true
+      autorestart=true
+      stdout_logfile=/var/log/supervisor/sshd.log
+      stderr_logfile=/var/log/supervisor/sshd.err
+      priority=1
+
+      [program:vnc]
+      command=/usr/local/bin/start-vnc.sh
+      autostart=true
+      autorestart=true
+      stdout_logfile=/var/log/supervisor/vnc.log
+      stderr_logfile=/var/log/supervisor/vnc.err
+      priority=2
+      user=lxdpanel
+
+      [program:novnc]
+      command=/usr/local/bin/start-novnc.sh
+      autostart=true
+      autorestart=true
+      stdout_logfile=/var/log/supervisor/novnc.log
+      stderr_logfile=/var/log/supervisor/novnc.err
+      priority=3
+
+      [program:tmux]
+      command=/usr/bin/tmux new-session -d -s lxdpanel
+      autostart=true
+      autorestart=true
+      stdout_logfile=/var/log/supervisor/tmux.log
+      stderr_logfile=/var/log/supervisor/tmux.err
+      priority=4
+      user=lxdpanel
+
+# ─── User Configuration ─────────────────────────────────────
+users:
+  - name: lxdpanel
+    password: "{{ vnc_password }}"
+    groups:
+      - sudo
+    shell: /bin/bash
+    ssh_authorized_keys: []
+
+# ─── Startup Commands ───────────────────────────────────────
+startup:
+  - command: ssh-keygen -A
+    description: Generate SSH host keys
+
+  - command: |
+      cat > /etc/ssh/sshd_config << 'EOF'
+      Port 22
+      Protocol 2
+      HostKey /etc/ssh/ssh_host_rsa_key
+      HostKey /etc/ssh/ssh_host_ecdsa_key
+      HostKey /etc/ssh/ssh_host_ed25519_key
+      PermitRootLogin no
+      PubkeyAuthentication yes
+      PasswordAuthentication yes
+      UsePAM yes
+      X11Forwarding yes
+      PrintMotd no
+      AcceptEnv LANG LC_*
+      Subsystem sftp /usr/lib/openssh/sftp-server
+      EOF
+    description: Configure SSH server
+
+  - command: |
+      mkdir -p /home/lxdpanel/.vnc
+      x11vnc -storepasswd {{ vnc_password }} /home/lxdpanel/.vnc/passwd
+      chown -R lxdpanel:lxdpanel /home/lxdpanel/.vnc
+    description: Set up VNC password
+
+  - command: |
+      cat > /usr/local/bin/start-vnc.sh << 'SCRIPT'
+      #!/bin/bash
+      DISPLAY=":1"
+      Xvfb "${DISPLAY}" -screen 0 1280x720x16 &
+      sleep 1
+      export DISPLAY="${DISPLAY}"
+      startxfce4 &
+      sleep 2
+      x11vnc -display "${DISPLAY}" -forever -shared -rfbauth /home/lxdpanel/.vnc/passwd -rfbport 5900 -bg -o /var/log/x11vnc.log
+      SCRIPT
+      chmod +x /usr/local/bin/start-vnc.sh
+    description: Create VNC startup script
+
+  - command: |
+      cat > /usr/local/bin/start-novnc.sh << 'SCRIPT'
+      #!/bin/bash
+      /usr/share/novnc/utils/novnc_proxy --listen 6080 --vnc localhost:5900 --web /usr/share/novnc > /var/log/novnc.log 2>&1 &
+      SCRIPT
+      chmod +x /usr/local/bin/start-novnc.sh
+    description: Create noVNC startup script
+
+  - command: |
+      mkdir -p /home/lxdpanel/.config/autostart
+      cat > /home/lxdpanel/.config/autostart/vnc.desktop << 'DESK'
+      [Desktop Entry]
+      Type=Application
+      Name=x11vnc
+      Exec=x11vnc -forever -shared -rfbauth /home/lxdpanel/.vnc/passwd -rfbport 5900
+      StartupNotify=false
+      DESK
+      chown -R lxdpanel:lxdpanel /home/lxdpanel/.config
+    description: Set up VNC auto-start in XFCE
+
+  - command: |
+      echo "lxdpanel ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/lxdpanel
+      chmod 0440 /etc/sudoers.d/lxdpanel
+    description: Grant passwordless sudo to lxdpanel user
+
+# ─── Container Entrypoint ───────────────────────────────────
+entrypoint: /usr/bin/supervisord -c /etc/supervisor/supervisord.conf -n

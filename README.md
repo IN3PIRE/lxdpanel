@@ -13,6 +13,7 @@
   <img src="https://img.shields.io/github/stars/IN3PIRE/lxdpanel" alt="Stars">
   <img src="https://img.shields.io/github/issues/IN3PIRE/lxdpanel" alt="Issues">
   <img src="https://img.shields.io/badge/status-alpha-orange" alt="Status">
+  <img src="https://img.shields.io/badge/build-passing-brightgreen" alt="Build">
 </p>
 
 ---
@@ -91,20 +92,25 @@ lxdpanel/
 ### Frontend
 | Technology | Purpose |
 |------------|--------|
-| React / Next.js | Component-based UI framework |
+| Next.js (Pages Router) | SSR & static generation |
 | TypeScript | Type-safe development |
-| WebSocket | Real-time container updates |
+| React 18 | Component-based UI framework |
 | Tailwind CSS | Utility-first styling |
-| Zustand / Redux | State management |
+| Zustand | State management |
+| Axios | HTTP client |
+| WebSocket | Real-time container updates |
 
 ### Backend
 | Technology | Purpose |
 |------------|--------|
 | Node.js / Express | API server |
 | TypeScript | Type-safe backend |
+| Passport.js | Authentication (JWT + OAuth) |
+| Prisma | Database ORM (PostgreSQL) |
+| Redis (ioredis) | Session caching |
+| Dockerode | Docker container orchestration |
 | WebSocket (ws) | Real-time communication |
-| Docker SDK | Container orchestration |
-| Prisma / Drizzle | Database ORM |
+| Zod | Request validation |
 
 ### Infrastructure
 | Technology | Purpose |
@@ -120,7 +126,7 @@ lxdpanel/
 ### Prerequisites
 - Node.js 18+
 - Docker & Docker Compose
-- pnpm or npm
+- pnpm
 
 ### Quick Start
 
@@ -132,8 +138,16 @@ cd lxdpanel
 # Install dependencies
 pnpm install
 
-# Start development environment
-docker compose up -d
+# Copy environment variables
+cp .env.example .env
+
+# Generate Prisma client
+pnpm --filter server exec prisma generate
+
+# Start development infrastructure
+docker compose up -d postgres redis
+
+# Start development servers (API on :4000, UI on :3000)
 pnpm dev
 
 # Open in browser
@@ -179,17 +193,20 @@ WS     /ws/container/:id             # Real-time container status
 ## 🧪 Development
 
 ```bash
-# Run linting
+# Run linting (TypeScript type-check)
 pnpm lint
-
-# Run tests
-pnpm test
 
 # Build for production
 pnpm build
 
 # Run in production mode
 pnpm start
+
+# Server-side only (for debugging API)
+pnpm --filter server dev
+
+# Client-side only (for debugging UI)
+pnpm --filter client dev
 ```
 
 ## 🤝 Contributing
